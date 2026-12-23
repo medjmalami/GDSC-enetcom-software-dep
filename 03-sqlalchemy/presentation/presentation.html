@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Databases &amp; ORMs · GDSC Enetcom</title>
+<meta name="description" content="Session 3 — SQL vs NoSQL, SQLAlchemy, and FastAPI." />
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('theme');
+    var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+  } catch (e) {}
+})();
+</script>
+<style>
+*,::after,::before,::backdrop,::file-selector-button{box-sizing:border-box;margin:0;padding:0;border:0 solid}
+html,:host{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4;font-family:var(--font-inter);-webkit-tap-highlight-color:transparent}
+h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}
+a{color:inherit;text-decoration:inherit}
+b,strong{font-weight:bolder}
+code,kbd,samp,pre{font-family:var(--font-jetbrains);font-size:1em}
+small{font-size:80%}
+ol,ul,menu{list-style:none}
+img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}
+img,video{max-width:100%;height:auto}
+button,input,select,optgroup,textarea,::file-selector-button{font:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}
+::placeholder{opacity:1}
+[hidden]:where(:not([hidden='until-found'])){display:none!important}
+
+.flex{display:flex}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.justify-center{justify-content:center}
+.flex-wrap{flex-wrap:wrap}
+.gap-1\.5{gap:.375rem}
+.gap-2{gap:.5rem}
+.gap-3{gap:.75rem}
+.gap-x-6{column-gap:1.5rem}
+.gap-y-2{row-gap:.5rem}
+.mb-3{margin-bottom:.75rem}
+.mt-8{margin-top:2rem}
+.mt-9{margin-top:2.25rem}
+.max-w-4xl{max-width:56rem}
+.overflow-auto{overflow:auto}
+.p-4{padding:1rem}
+.px-4{padding-inline:1rem}
+.py-2{padding-block:.5rem}
+.size-2{width:.5rem;height:.5rem}
+.size-3{width:.75rem;height:.75rem}
+.size-5{width:1.25rem;height:1.25rem}
+.size-9{width:2.25rem;height:2.25rem}
+.size-10{width:2.5rem;height:2.5rem}
+.rounded-xl{border-radius:.75rem}
+.rounded-full{border-radius:9999px}
+.border{border-style:solid;border-width:1px}
+.border-b{border-bottom-style:solid;border-bottom-width:1px}
+.border-dashed{border-style:dashed}
+.border-border{border-color:var(--border)}
+[class~="border-white/10"]{border-color:color-mix(in oklab,#fff 10%,transparent)}
+.bg-card{background-color:var(--card)}
+.text-xs{font-size:.75rem;line-height:calc(1 / .75)}
+.text-sm{font-size:.875rem;line-height:calc(1.25 / .875)}
+[class~="text-[10px]"]{font-size:10px}
+[class~="text-[clamp(9px,1.05vw,14px)]"]{font-size:clamp(9px,1.05vw,14px)}
+[class~="leading-[1.55]"]{line-height:1.55}
+.text-slate-100{color:oklch(96.8% .007 247.896)}
+[class~="text-white/50"]{color:color-mix(in oklab,#fff 50%,transparent)}
+.text-muted-foreground{color:var(--muted-foreground)}
+.text-border{color:var(--border)}
+.font-bold{font-weight:700}
+.font-semibold{font-weight:600}
+.tracking-tight{letter-spacing:-.025em}
+[class~="tracking-[0.18em]"]{letter-spacing:.18em}
+[class~="tracking-[0.2em]"]{letter-spacing:.2em}
+.uppercase{text-transform:uppercase}
+.scale-90{transform:scale(.9)}
+.origin-left{transform-origin:left}
+
+:root { color-scheme: light; --background: oklch(0.98 0.008 250); --foreground: oklch(0.17 0.02 260); --card: oklch(1 0 0 / .82); --card-foreground: oklch(0.17 0.02 260); --muted: oklch(0.94 0.015 250); --muted-foreground: oklch(0.43 0.03 260); --border: oklch(0.84 0.025 250); --primary: oklch(0.55 0.21 255); --ring: oklch(0.55 0.21 255); --green: #34a853; --blue: #4285f4; --red: #ea4335; --yellow: #b77900; --font-inter: Inter, ui-sans-serif, system-ui, sans-serif; --font-jetbrains: "JetBrains Mono", ui-monospace, monospace; }
+.dark { color-scheme: dark; --background: oklch(0.12 0.025 260); --foreground: oklch(0.96 0.01 250); --card: oklch(0.18 0.03 260 / .78); --card-foreground: oklch(0.96 0.01 250); --muted: oklch(0.24 0.035 260); --muted-foreground: oklch(0.7 0.03 250); --border: oklch(1 0 0 / .13); --primary: #8bb5ff; --ring: #8bb5ff; --yellow: #fbbc04; }
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-inter); }
+button { font: inherit; }
+.deck-app { min-height: 100svh; overflow: hidden; background: radial-gradient(circle at 18% 8%, color-mix(in oklab, var(--blue) 10%, transparent), transparent 32rem), radial-gradient(circle at 88% 78%, color-mix(in oklab, var(--green) 8%, transparent), transparent 34rem), var(--background); transition: background .35s, color .35s; }
+.progress { position: fixed; z-index: 20; inset: 0 0 auto; height: 3px; background: color-mix(in oklab, var(--foreground) 8%, transparent); } .progress span { display:block; height:100%; background: linear-gradient(90deg, var(--blue), var(--green), var(--yellow), var(--red)); transition: width .35s; }
+.topbar, .bottombar { position: fixed; z-index: 10; left: 3.5vw; right: 3.5vw; display:flex; justify-content:space-between; align-items:center; color:var(--muted-foreground); font-size:11px; letter-spacing:.12em; text-transform:uppercase; } .topbar { top:24px; } .bottombar { bottom:22px; letter-spacing:.08em; } .deck-mark span { opacity:.55; margin-left:8px; } .counter { font-family:var(--font-jetbrains); } .counter i { opacity:.35; font-style:normal; padding:0 4px; }
+.top-actions { display:flex; gap:8px; } .icon-button, .nav-button { display:grid; place-items:center; border:1px solid var(--border); background:color-mix(in oklab, var(--card) 85%, transparent); color:var(--foreground); cursor:pointer; transition:transform .2s, background .2s; } .icon-button { size:32px; border-radius:10px; } .icon-button svg { width:15px; } .icon-button:hover, .nav-button:hover:not(:disabled) { transform:translateY(-2px); background:var(--card); } .nav-button { position:fixed; z-index:10; top:50%; size:42px; border-radius:50%; } .nav-button svg { width:17px; } .nav-button:disabled { opacity:.18; cursor:default; } .nav-left { left:1.4vw; } .nav-right { right:1.4vw; }
+.stage { min-height:100svh; display:grid; place-items:center; padding:70px 7vw 62px; } .slide-frame { width:min(100%, 1180px); aspect-ratio:16 / 9; } .slide-shell { position:relative; width:100%; height:100%; overflow:hidden; border:1px solid var(--border); border-radius:26px; padding:clamp(28px, 4.2vw, 64px); background:color-mix(in oklab, var(--card) 88%, transparent); box-shadow:0 28px 90px color-mix(in oklab, var(--foreground) 10%, transparent); }
+.slide-title { margin:0; font-size:clamp(28px, 4.1vw, 58px); line-height:.98; letter-spacing:-.055em; font-weight:700; max-width:900px; } .slide-subtitle { margin-top:16px; color:var(--muted-foreground); font-size:clamp(13px, 1.35vw, 18px); max-width:700px; } .eyebrow { color:var(--blue); font:700 11px var(--font-jetbrains); letter-spacing:.2em; margin-bottom:15px; } .accent-line { width:26px; height:3px; border-radius:9px; background:var(--blue); } .bracket { color:var(--blue); font:700 clamp(28px, 4vw, 58px) var(--font-jetbrains); letter-spacing:-.18em; }
+.title-slide, .closing { display:flex; flex-direction:column; justify-content:space-between; } .hero-title { margin:0; max-width:780px; font-size:clamp(48px, 8vw, 112px); line-height:.87; letter-spacing:-.085em; font-weight:750; } .hero-subtitle { margin-top:25px; color:var(--muted-foreground); font:clamp(16px, 1.7vw, 23px) var(--font-jetbrains); } .title-slide .bracket { align-self:flex-end; } .title-orb { position:absolute; border-radius:50%; filter:blur(1px); opacity:.45; } .orb-blue { width:230px; height:230px; right:8%; top:15%; background:color-mix(in oklab, var(--blue) 12%, transparent); } .orb-yellow { width:110px; height:110px; right:28%; bottom:15%; background:color-mix(in oklab, var(--yellow) 16%, transparent); } .dot-blue { background:var(--blue); } .dot-red { background:var(--red); } .dot-yellow { background:var(--yellow); } .dot-green { background:var(--green); }
+.divider-slide { display:flex; flex-direction:column; justify-content:center; gap:22px; } .divider-slide .dots { position:absolute; top:50px; right:55px; } .divider-number { position:absolute; right:7%; bottom:-10%; color:color-mix(in oklab, var(--blue) 12%, transparent); font-size:clamp(180px, 30vw, 400px); font-weight:800; letter-spacing:-.15em; line-height:1; } .part-01 .divider-number { color:color-mix(in oklab, var(--green) 15%, transparent); }.part-03 .divider-number { color:color-mix(in oklab, var(--yellow) 15%, transparent); }
+.agenda-grid, .choice-grid, .family-grid, .pieces, .pitfall-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:clamp(34px, 6vw, 78px); } .agenda-card { min-height:150px; display:flex; flex-direction:column; justify-content:space-between; gap:15px; padding:22px; border:1px solid var(--border); border-radius:18px; background:color-mix(in oklab, var(--card) 75%, transparent); } .agenda-card span, .step-item span, .pitfall span, .takeaway-list span { color:var(--blue); font:700 12px var(--font-jetbrains); }.agenda-card strong { font-size:clamp(16px, 1.8vw, 23px); letter-spacing:-.03em; }
+.content-grid, .postgres-grid, .test-layout { display:grid; grid-template-columns:1fr 1.3fr; gap:clamp(25px, 6vw, 90px); align-items:center; margin-top:clamp(30px, 5vw, 65px); } .big-icon { display:grid; place-items:center; aspect-ratio:1; max-width:230px; border-radius:32px; color:var(--green); background:color-mix(in oklab, var(--green) 10%, transparent); } .big-icon svg { width:35%; height:35%; } .bullet-list { display:flex; flex-direction:column; gap:18px; } .bullet-list > div { display:flex; align-items:center; gap:15px; font-size:clamp(16px, 2vw, 27px); letter-spacing:-.035em; }.text-green { color:var(--green); } .text-blue { color:var(--blue); }
+.restaurant, .cycle, .mini-architecture, .server-diagram, .models, .before-after { display:flex; align-items:center; justify-content:center; gap:clamp(10px, 2.5vw, 35px); margin-top:clamp(35px, 6vw, 78px); } .restaurant-node { display:flex; flex-direction:column; gap:7px; align-items:center; padding:24px 26px; border:1px solid var(--border); border-radius:18px; min-width:120px; }.restaurant-node span, .cycle-box span, .side-label, .before-after span { font:700 10px var(--font-jetbrains); color:var(--muted-foreground); text-transform:uppercase; letter-spacing:.15em; }.restaurant-node strong { font-size:20px; }.api-node { color:var(--blue); border-color:color-mix(in oklab, var(--blue) 50%, var(--border)); }.restaurant-arrow { display:flex; align-items:center; gap:5px; color:var(--muted-foreground); font-size:10px; text-transform:uppercase; }.restaurant-arrow svg { width:18px; }.callout { margin-top:35px; padding-left:15px; border-left:3px solid var(--blue); color:var(--muted-foreground); font-size:clamp(12px, 1.2vw, 16px); }
+.types-row { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:clamp(35px, 6vw, 70px); }.type-card { min-height:145px; padding:18px; border:1px solid var(--border); border-radius:16px; }.type-card.selected { border-color:var(--blue); background:color-mix(in oklab, var(--blue) 10%, transparent); }.type-card span { color:var(--blue); font-weight:700; }.type-card p { color:var(--muted-foreground); font-size:12px; line-height:1.45; margin-top:18px; }.cycle-box { display:flex; flex-direction:column; gap:10px; width:29%; min-height:148px; padding:20px; border:1px solid var(--border); border-radius:18px; }.cycle-box strong { font:700 clamp(14px,1.8vw,23px) var(--font-jetbrains); }.cycle-box small { color:var(--muted-foreground); font-size:11px; }.blue-box { border-color:color-mix(in oklab, var(--blue) 60%, var(--border)); }.green-box { border-color:color-mix(in oklab, var(--green) 60%, var(--border)); }.amber-box { border-color:color-mix(in oklab, var(--yellow) 70%, var(--border)); }.cycle-arrow { color:var(--muted-foreground); flex:none; }.live-slide { align-items:flex-start; justify-content:center; }.laptop { width:min(500px, 70%); margin:32px auto 24px; }.laptop-screen { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; aspect-ratio:16/9; border:8px solid color-mix(in oklab, var(--foreground) 12%, transparent); border-radius:17px 17px 4px 4px; background:var(--background); color:var(--muted-foreground); }.laptop-base { height:15px; margin:0 -7%; border-radius:0 0 18px 18px; background:color-mix(in oklab, var(--foreground) 14%, transparent); }.chip-row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; width:100%; }.chip-row span { padding:8px 12px; border:1px solid var(--border); border-radius:99px; color:var(--muted-foreground); font-size:11px; }
+.code-layout { display:grid; grid-template-columns:1.55fr .65fr; align-items:center; gap:28px; margin-top:25px; }.code-panel { overflow:hidden; border:1px solid rgba(255,255,255,.13); border-radius:16px; background:#101522; box-shadow:0 18px 35px rgba(0,0,0,.16); }.code-yellow { box-shadow:0 18px 35px color-mix(in oklab, var(--yellow) 8%, transparent); }.code-note { display:flex; gap:14px; align-items:flex-start; color:var(--muted-foreground); font-size:clamp(13px, 1.3vw, 18px); line-height:1.4; }.note-marker { width:4px; min-height:50px; border-radius:4px; background:var(--yellow); }.code-green .note-marker { background:var(--green); }.code-red .note-marker { background:var(--red); }.code-blue .note-marker { background:var(--blue); }
+.pipeline { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:50px; }.pipeline-card { min-height:120px; display:flex; flex-direction:column; justify-content:space-between; padding:17px; border-radius:15px; border:1px solid var(--border); }.pipeline-card span { color:var(--blue); font:700 11px var(--font-jetbrains); }.pipeline-card strong { font-size:18px; }.mini-architecture { margin-top:35px; font:700 18px var(--font-jetbrains); color:var(--muted-foreground); }.mini-architecture span:nth-of-type(2) { color:var(--blue); }.family-grid { grid-template-columns:repeat(2,1fr); margin-top:45px; }.family-card, .choice-card { padding:28px; border-radius:20px; border:1px solid var(--border); }.family-icon { display:grid; place-items:center; size:44px; border-radius:13px; background:color-mix(in oklab, var(--blue) 12%, transparent); color:var(--blue); }.family-icon svg { width:22px; }.family-card h3, .choice-card h3 { margin:18px 0; font-size:30px; }.family-card p, .choice-card p { color:var(--muted-foreground); margin:7px 0; }.family-nosql { border-color:color-mix(in oklab, var(--green) 40%, var(--border)); }.family-nosql .family-icon { color:var(--green); background:color-mix(in oklab, var(--green) 12%, transparent); }.compare-table { margin-top:30px; border:1px solid var(--border); border-radius:16px; overflow:hidden; font-size:clamp(10px, 1.15vw, 15px); }.table-head, .table-row { display:grid; grid-template-columns:1fr 1.2fr 1.4fr; gap:18px; padding:12px 18px; }.table-head { color:var(--muted-foreground); font:700 10px var(--font-jetbrains); text-transform:uppercase; letter-spacing:.13em; background:var(--muted); }.table-row { border-top:1px solid var(--border); }.table-row strong { color:var(--foreground); }.table-row span { color:var(--muted-foreground); }.choice-grid { grid-template-columns:repeat(2,1fr); margin-top:45px; }.choice-card h3 { color:var(--blue); }.choice-nosql h3 { color:var(--green); }.choice-card p { display:flex; align-items:center; gap:10px; font-size:16px; }.choice-card svg { width:16px; color:var(--green); }.server-diagram { margin:0; font-family:var(--font-jetbrains); font-size:12px; }.server-diagram > svg { width:18px; }.driver { padding:9px 12px; border:1px dashed var(--border); border-radius:8px; color:var(--muted-foreground); }.pg { display:flex; flex-direction:column; align-items:center; gap:7px; padding:22px; border-radius:17px; color:var(--blue); background:color-mix(in oklab, var(--blue) 10%, transparent); }.pg svg { width:28px; }.pg small { color:var(--muted-foreground); }.mapping-grid { max-width:640px; margin:48px auto 0; }.mapping-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:20px; padding:15px 0; border-bottom:1px solid var(--border); }.mapping-row span { color:var(--muted-foreground); }.mapping-row strong { color:var(--blue); font:700 17px var(--font-jetbrains); }.side-code { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:40px; }.side-code > div { display:flex; flex-direction:column; gap:15px; padding:20px; border:1px solid var(--border); border-radius:17px; }.side-code > div:last-child { border-color:color-mix(in oklab, var(--blue) 55%, var(--border)); }.side-code code { color:var(--muted-foreground); font:13px/1.5 var(--font-jetbrains); }.side-label { color:var(--blue); }.pieces { grid-template-columns:repeat(3,1fr); margin-top:52px; }.piece { display:flex; flex-direction:column; gap:9px; padding:20px; border:1px solid var(--border); border-radius:17px; }.piece-icon { display:grid; place-items:center; size:40px; border-radius:12px; color:var(--blue); background:color-mix(in oklab, var(--blue) 11%, transparent); }.piece-icon svg { width:19px; }.piece strong { font-size:21px; }.piece span { color:var(--muted-foreground); }.models { margin-top:50px; }.model-card { min-width:34%; padding:22px; border:1px solid var(--border); border-radius:18px; }.model-db { border-color:color-mix(in oklab, var(--blue) 50%, var(--border)); }.model-tag { color:var(--muted-foreground); font:10px var(--font-jetbrains); }.model-card h3 { margin:16px 0 8px; font-size:24px; }.model-card p { color:var(--muted-foreground); font-size:14px; margin:5px 0; }.before-after { margin-top:55px; }.before-after > div { display:flex; flex-direction:column; gap:12px; width:36%; }.before-after strong { font-size:clamp(15px, 1.8vw, 23px); }.empty-box, .full-box { padding:15px; border-radius:12px; font:12px var(--font-jetbrains); }.empty-box { background:color-mix(in oklab, var(--red) 10%, transparent); color:var(--red); }.full-box { background:color-mix(in oklab, var(--green) 10%, transparent); color:var(--green); }.after-box > span { color:var(--green); }.file-tree { max-width:760px; margin:48px auto 0; padding:20px; border:1px solid var(--border); border-radius:17px; font:14px var(--font-jetbrains); }.tree-root { color:var(--muted-foreground); padding-bottom:12px; }.file-row { display:flex; align-items:center; gap:10px; padding:14px; border-top:1px solid var(--border); }.file-row svg { width:17px; color:var(--blue); }.file-row span { color:var(--muted-foreground); font:12px var(--font-inter); }.step-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px 30px; margin-top:32px; }.step-item { display:flex; align-items:center; gap:15px; min-height:45px; border-bottom:1px solid var(--border); }.step-item strong { font-size:14px; }.test-layout { margin-top:42px; }.test-list { display:flex; flex-direction:column; gap:15px; }.test-list div { display:flex; align-items:center; gap:10px; font-size:17px; }.test-list svg { width:17px; color:var(--green); }.pitfall-grid { grid-template-columns:repeat(3,1fr); margin-top:40px; }.pitfall { min-height:115px; display:flex; flex-direction:column; justify-content:space-between; padding:17px; border:1px solid var(--border); border-radius:15px; }.pitfall strong { font-size:15px; }.takeaway-list { display:flex; flex-direction:column; gap:0; margin-top:35px; max-width:800px; }.takeaway-list > div { display:flex; align-items:center; gap:28px; padding:20px 0; border-bottom:1px solid var(--border); }.takeaway-list strong { font-size:clamp(19px, 2.3vw, 30px); letter-spacing:-.04em; }.closing .bracket { margin-bottom:20px; }.contact-placeholder { align-self:flex-end; color:var(--muted-foreground); font:11px var(--font-jetbrains); text-transform:uppercase; letter-spacing:.16em; }
+@media (max-width: 700px) { .topbar { top:15px; left:18px; right:18px; }.bottombar { bottom:13px; left:18px; right:18px; }.stage { padding:55px 12px 45px; }.slide-frame { aspect-ratio:auto; min-height:calc(100svh - 100px); }.slide-shell { min-height:calc(100svh - 100px); border-radius:18px; padding:28px 22px; }.nav-button { display:none; }.agenda-grid, .family-grid, .choice-grid, .pieces, .pitfall-grid, .types-row, .pipeline, .step-grid { grid-template-columns:1fr 1fr; margin-top:28px; }.agenda-card { min-height:100px; padding:14px; }.agenda-card strong { font-size:14px; }.content-grid, .postgres-grid, .test-layout, .code-layout { grid-template-columns:1fr; margin-top:25px; }.big-icon { max-width:100px; }.bullet-list { gap:11px; }.bullet-list > div { font-size:16px; }.restaurant, .cycle, .mini-architecture, .server-diagram, .models, .before-after { flex-wrap:wrap; gap:8px; margin-top:28px; }.restaurant-node { padding:15px 10px; min-width:86px; }.restaurant-arrow { font-size:0; }.restaurant-arrow svg { width:14px; }.type-card { min-height:100px; padding:12px; }.type-card p { margin-top:10px; font-size:10px; }.cycle-box { width:100%; min-height:auto; }.cycle-arrow { transform:rotate(90deg); }.code-layout { display:flex; flex-direction:column; align-items:stretch; }.code-panel pre { max-height:300px; }.code-note { font-size:13px; }.pipeline-card { min-height:90px; padding:12px; }.pipeline-card strong { font-size:13px; }.compare-table { overflow:auto; }.table-head, .table-row { min-width:560px; }.side-code { grid-template-columns:1fr; margin-top:25px; }.pieces, .pitfall-grid { gap:8px; }.piece { padding:13px; }.piece strong { font-size:15px; }.piece span, .pitfall strong { font-size:11px; }.models > .model-arrow, .before-after > .model-arrow { transform:rotate(90deg); }.model-card, .before-after > div { width:100%; min-width:0; }.file-tree { margin-top:25px; font-size:11px; }.file-row { flex-wrap:wrap; }.file-row span { width:100%; margin-left:27px; }.step-item strong { font-size:11px; }.takeaway-list strong { font-size:18px; }.closing .hero-title { font-size:58px; } }
+
+</style>
+</head>
+<body>
+<main class="deck-app" id="deck">
+  <div class="progress"><span id="progress-bar"></span></div>
+  <div class="topbar">
+    <span class="deck-mark">DB / ORM <span>SESSION 03</span></span>
+    <div class="top-actions">
+      <button class="icon-button" id="theme-toggle" aria-label="Toggle theme"></button>
+      <button class="icon-button" id="fullscreen-btn" aria-label="Fullscreen"></button>
+    </div>
+  </div>
+  <div class="stage"><div class="slide-frame" id="slide-frame"></div></div>
+  <button class="nav-button nav-left" id="prev-btn" aria-label="Previous slide"></button>
+  <button class="nav-button nav-right" id="next-btn" aria-label="Next slide"></button>
+  <div class="bottombar"><span>GDSC Enetcom</span><div class="counter" id="counter"></div></div>
+</main>
+<script>
+const slides = [
+  {
+    "type": "title",
+    "kicker": "SESSION 03",
+    "title": "Databases & ORMs",
+    "subtitle": "SQL vs NoSQL · SQLAlchemy · FastAPI",
+    "body": "GDSC Enetcom · Software Engineering Department",
+    "presenter": "Presenter: Amine"
+  },
+  {
+    "type": "agenda",
+    "title": "Today's route map",
+    "subtitle": "From request/response to data that survives a restart.",
+    "items": [
+      "Recap: APIs & FastAPI",
+      "Databases & ORMs",
+      "Project: from static to persistent"
+    ]
+  },
+  {
+    "type": "divider",
+    "part": "01",
+    "title": "Recap: APIs & FastAPI",
+    "subtitle": "A quick reset before we give our API a memory."
+  },
+  {
+    "type": "content",
+    "part": "01",
+    "title": "What is FastAPI?",
+    "subtitle": "A modern Python web framework built around type hints.",
+    "bullets": [
+      "Automatic validation",
+      "Interactive docs at /docs",
+      "Async support when you need it",
+      "Built on Starlette + Pydantic"
+    ],
+    "icon": "api"
+  },
+  {
+    "type": "restaurant",
+    "part": "01",
+    "title": "What's an API?",
+    "subtitle": "A contract that lets software talk without knowing the implementation.",
+    "footer": "In our case: a web API over HTTP, answering in JSON."
+  },
+  {
+    "type": "types",
+    "part": "01",
+    "title": "Types of APIs",
+    "subtitle": "We build REST today. The other shapes are useful context.",
+    "items": [
+      [
+        "REST",
+        "Resources + HTTP methods",
+        true
+      ],
+      [
+        "GraphQL",
+        "Client chooses fields"
+      ],
+      [
+        "gRPC",
+        "Fast binary calls"
+      ],
+      [
+        "WebSocket",
+        "Real-time, two-way"
+      ],
+      [
+        "SOAP",
+        "XML-based, mostly legacy"
+      ]
+    ]
+  },
+  {
+    "type": "cycle",
+    "part": "01",
+    "title": "Frontend ↔ backend",
+    "subtitle": "Every interaction is a request + a response."
+  },
+  {
+    "type": "live",
+    "part": "01",
+    "title": "Let's explore the code",
+    "subtitle": "Opening the CRUD file from last session",
+    "chips": [
+      "routes",
+      "Pydantic models",
+      "/docs page",
+      "where data is stored"
+    ]
+  },
+  {
+    "type": "code",
+    "part": "01",
+    "title": "We did not have storage before",
+    "subtitle": "Static data = no persistence.",
+    "code": "tasks: Dict[int, Task] = {}\n_next_id: int = 1",
+    "note": "server restart  →  empty dict",
+    "accent": "green"
+  },
+  {
+    "type": "divider",
+    "part": "02",
+    "title": "Databases & ORMs",
+    "subtitle": "Zoom out: where should data live, and how should Python talk to it?"
+  },
+  {
+    "type": "pipeline",
+    "part": "02",
+    "title": "Why a database?",
+    "subtitle": "A shared, durable source of truth for your backend.",
+    "items": [
+      "Persistence",
+      "Concurrent access",
+      "Querying",
+      "Integrity",
+      "Security"
+    ]
+  },
+  {
+    "type": "families",
+    "part": "02",
+    "title": "Two families: SQL vs NoSQL",
+    "subtitle": "You already know SQL, so let's zoom out.",
+    "left": [
+      "Tables, rows",
+      "Fixed schema",
+      "Relationships"
+    ],
+    "right": [
+      "Documents / key-value",
+      "Flexible schema",
+      "Graph / wide-column"
+    ]
+  },
+  {
+    "type": "table",
+    "part": "02",
+    "title": "SQL vs NoSQL",
+    "subtitle": "A balanced comparison — choose for the shape of the problem.",
+    "rows": [
+      [
+        "Data model",
+        "Relational tables",
+        "Documents, key-value, graph"
+      ],
+      [
+        "Schema",
+        "Fixed / explicit",
+        "Flexible / evolving"
+      ],
+      [
+        "Relationships",
+        "First-class",
+        "Usually application-managed"
+      ],
+      [
+        "Scaling",
+        "Vertical + replicas",
+        "Often horizontal-first"
+      ],
+      [
+        "Consistency",
+        "Strong transactions",
+        "Varies by system"
+      ],
+      [
+        "Examples",
+        "PostgreSQL · MySQL · SQLite",
+        "MongoDB · Redis · Cassandra"
+      ]
+    ]
+  },
+  {
+    "type": "choose",
+    "part": "02",
+    "title": "When to choose which?",
+    "subtitle": "Most apps start with a relational database.",
+    "left": [
+      "E-commerce orders",
+      "Banking",
+      "ERP systems",
+      "Strong relationships + transactions"
+    ],
+    "right": [
+      "Caching",
+      "Real-time feeds",
+      "Logs / events",
+      "Rapidly changing schemas"
+    ]
+  },
+  {
+    "type": "postgres",
+    "part": "02",
+    "title": "Our choice: PostgreSQL",
+    "subtitle": "A production-ready relational database server.",
+    "bullets": [
+      "Open source + widely used",
+      "ACID transactions",
+      "Rich data types, including JSON"
+    ],
+    "footer": "SQLite is a local file. PostgreSQL is a server built for concurrent connections."
+  },
+  {
+    "type": "code",
+    "part": "02",
+    "title": "The problem with raw SQL in Python",
+    "subtitle": "Strings everywhere. Manual mapping. A dangerous interpolation.",
+    "code": "import psycopg\n\nconn = psycopg.connect(\"postgresql://postgres:postgres@localhost:5432/tasks_db\")\ncur = conn.cursor()\ncur.execute(f\"SELECT * FROM tasks WHERE title = '{title}'\")  # SQL injection risk!\nrow = cur.fetchone()\ntask = {\"id\": row[0], \"title\": row[1], \"done\": row[2]}  # manual mapping",
+    "note": "SQL injection risk",
+    "accent": "blue"
+  },
+  {
+    "type": "orm",
+    "part": "02",
+    "title": "What is an ORM?",
+    "subtitle": "Object-Relational Mapper: a translation layer, not magic.",
+    "mapping": [
+      [
+        "Python class",
+        "TaskDB"
+      ],
+      [
+        "Database table",
+        "tasks"
+      ],
+      [
+        "Object",
+        "one row"
+      ],
+      [
+        "Attribute",
+        "one column"
+      ]
+    ],
+    "footer": "Pros: less boilerplate · safer queries · portable.  Cons: abstraction cost · learning curve."
+  },
+  {
+    "type": "compare",
+    "part": "02",
+    "title": "Raw SQL vs ORM",
+    "subtitle": "The same intent, expressed at two levels.",
+    "left": [
+      "cur.execute(\"SELECT * FROM tasks WHERE id = %s\", (task_id,))",
+      "INSERT INTO tasks (title) VALUES (...)"
+    ],
+    "right": [
+      "db.get(TaskDB, task_id)",
+      "db.add(TaskDB(title=\"Learn SQLAlchemy\"))"
+    ]
+  },
+  {
+    "type": "pieces",
+    "part": "02",
+    "title": "Meet SQLAlchemy",
+    "subtitle": "We use the SQLAlchemy 2.0 style.",
+    "items": [
+      [
+        "Engine",
+        "Connection"
+      ],
+      [
+        "Session",
+        "Conversation / unit of work"
+      ],
+      [
+        "Model",
+        "Declarative class"
+      ]
+    ],
+    "footer": "We will write all of this live in the project."
+  },
+  {
+    "type": "models",
+    "part": "02",
+    "title": "Two kinds of “models”",
+    "subtitle": "The API shape and the database shape have different jobs.",
+    "left": [
+      "Pydantic schemas",
+      "API layer · main.py",
+      "Task · TaskCreate · TaskUpdate"
+    ],
+    "right": [
+      "SQLAlchemy model",
+      "Database layer · db.py",
+      "TaskDB → tasks"
+    ],
+    "footer": "Request → TaskCreate → TaskDB → DB  ·  DB → TaskDB → Task → JSON"
+  },
+  {
+    "type": "divider",
+    "part": "03",
+    "title": "Project: from static to persistent",
+    "subtitle": "Same Task Management API. Now with a memory that lasts."
+  },
+  {
+    "type": "beforeafter",
+    "part": "03",
+    "title": "The goal",
+    "subtitle": "Restart the server and the tasks are still there.",
+    "before": "FastAPI + in-memory dict",
+    "after": "FastAPI + SQLAlchemy + PostgreSQL"
+  },
+  {
+    "type": "files",
+    "part": "03",
+    "title": "Project architecture: just two files",
+    "subtitle": "No extra layers for this session.",
+    "files": [
+      [
+        "main.py",
+        "FastAPI app, CORS, schemas, routes"
+      ],
+      [
+        "db.py",
+        "engine, session, TaskDB, get_db"
+      ]
+    ]
+  },
+  {
+    "type": "steps",
+    "part": "03",
+    "title": "Live-coding checklist",
+    "subtitle": "Follow the dependency chain from infrastructure to routes.",
+    "steps": [
+      "Start PostgreSQL",
+      "Install SQLAlchemy + psycopg",
+      "Create db.py",
+      "Create tables from main.py",
+      "Add from_attributes=True",
+      "Delete tasks dict + _next_id",
+      "Rewrite each route with get_db",
+      "Run uvicorn and test /docs"
+    ]
+  },
+  {
+    "type": "code",
+    "part": "03",
+    "title": "db.py · 1/3",
+    "subtitle": "Engine, session, and the declarative base.",
+    "code": "import os\n\nfrom sqlalchemy import create_engine\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker\n\nDATABASE_URL = os.getenv(\n    \"DATABASE_URL\",\n    \"postgresql+psycopg://postgres:postgres@localhost:5432/tasks_db\",\n)\n\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(bind=engine, autoflush=False)\n\n\nclass Base(DeclarativeBase):\n    pass",
+    "note": "postgresql + psycopg  →  localhost:5432  →  tasks_db",
+    "accent": "yellow"
+  },
+  {
+    "type": "code",
+    "part": "03",
+    "title": "db.py · 2/3",
+    "subtitle": "The Python class maps to the tasks table.",
+    "code": "class TaskDB(Base):\n    __tablename__ = \"tasks\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    title: Mapped[str]\n    done: Mapped[bool] = mapped_column(default=False)",
+    "note": "id · title · done  /  primary key auto-increments",
+    "accent": "yellow"
+  },
+  {
+    "type": "code",
+    "part": "03",
+    "title": "db.py · 3/3",
+    "subtitle": "One session per request.",
+    "code": "def get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()",
+    "note": "def get_tasks(db: Session = Depends(get_db))",
+    "accent": "yellow"
+  },
+  {
+    "type": "crud",
+    "part": "03",
+    "title": "CRUD with SQLAlchemy 2.0",
+    "subtitle": "Create · Read · Update · Delete",
+    "code": "# Create\ntask = TaskDB(title=\"Learn SQLAlchemy\")\ndb.add(task)\ndb.commit()\ndb.refresh(task)\n\n# Read\ntask = db.get(TaskDB, task_id)\ntasks = db.scalars(select(TaskDB)).all()\ndone_tasks = db.scalars(select(TaskDB).where(TaskDB.done == True)).all()\n\n# Update\ntask = db.get(TaskDB, task_id)\ntask.done = True\ndb.commit()\n\n# Delete\ntask = db.get(TaskDB, task_id)\ndb.delete(task)\ndb.commit()"
+  },
+  {
+    "type": "code",
+    "part": "03",
+    "title": "main.py · route by route",
+    "subtitle": "The database dependency replaces the in-memory dict.",
+    "code": "from sqlalchemy import select\nfrom sqlalchemy.orm import Session\nfrom db import Base, TaskDB, engine, get_db\n\nBase.metadata.create_all(bind=engine)\n\n@app.get(\"/tasks\", response_model=List[Task])\ndef get_tasks(\n    done: Optional[bool] = Query(default=None),\n    db: Session = Depends(get_db),\n):\n    stmt = select(TaskDB).order_by(TaskDB.id)\n    if done is not None:\n        stmt = stmt.where(TaskDB.done == done)\n    return db.scalars(stmt).all()",
+    "note": "db.get · commit() · order_by · database-generated ids",
+    "accent": "red"
+  },
+  {
+    "type": "test",
+    "part": "03",
+    "title": "Test it end to end",
+    "subtitle": "If it survives a restart, the migration worked.",
+    "steps": [
+      "create → list",
+      "filter with ?done=true",
+      "get one → update → delete",
+      "restart FastAPI",
+      "inspect with psql"
+    ],
+    "command": "docker exec -it tasks-pg psql -U postgres -d tasks_db -c \"SELECT * FROM tasks;\""
+  },
+  {
+    "type": "pitfalls",
+    "part": "03",
+    "title": "Pitfalls & next steps",
+    "subtitle": "Small habits prevent confusing bugs.",
+    "items": [
+      "Forgetting commit()",
+      "Session lifecycle",
+      "N+1 queries",
+      "No ORDER BY = no guaranteed row order",
+      "Never hardcode credentials",
+      "Use migrations (Alembic), never hand-edit tables"
+    ]
+  },
+  {
+    "type": "challenge",
+    "part": "03",
+    "title": "Challenges / homework",
+    "subtitle": "Extend the API without adding a framework-sized abstraction.",
+    "items": [
+      "Add priority or created_at",
+      "Add Category with a foreign key",
+      "Add skip + limit pagination",
+      "Run FastAPI + PostgreSQL with docker-compose"
+    ]
+  },
+  {
+    "type": "takeaways",
+    "title": "Key takeaways",
+    "items": [
+      "Databases give persistence.",
+      "SQL vs NoSQL is about data shape and needs.",
+      "ORMs map classes to tables.",
+      "SQLAlchemy + FastAPI + PostgreSQL = a clean, persistent backend."
+    ]
+  },
+  {
+    "type": "closing",
+    "title": "Questions?",
+    "subtitle": "Next session: coming soon",
+    "body": "GDSC Enetcom · Software Engineering Department"
+  }
+];
+
+const ICON_PATHS = {
+  'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'code-2': '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
+  'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+  'maximize-2': '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
+  'moon': '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+  'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  'server': '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+  'terminal': '<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>'
+};
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function icon(name, className) {
+  const cls = 'lucide lucide-' + name + (className ? ' ' + className : '');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + cls + '" aria-hidden="true">' + ICON_PATHS[name] + '</svg>';
+}
+
+function logo(compact) {
+  const cls = compact ? 'flex items-center gap-2 scale-90 origin-left' : 'flex items-center gap-2';
+  return '<div class="' + cls + '" aria-label="GDSC Enetcom logo placeholder">' +
+    '<div class="flex size-9 items-center justify-center rounded-xl border border-dashed border-border bg-card text-xs font-bold text-muted-foreground">LOGO</div>' +
+    '<span class="text-sm font-semibold tracking-tight">GDSC Enetcom</span>' +
+  '</div>';
+}
+
+function dots() {
+  return '<div class="flex gap-1.5" aria-hidden="true">' +
+    ['blue', 'red', 'yellow', 'green'].map(function (c) {
+      return '<i class="size-2 rounded-full dot-' + c + '"></i>';
+    }).join('') +
+  '</div>';
+}
+
+function codeBlock(value, accent) {
+  const a = accent || 'blue';
+  return '<div class="code-panel code-' + a + '">' +
+    '<div class="flex items-center justify-between border-b border-white/10 px-4 py-2 text-[10px] uppercase tracking-[0.18em] text-white/50"><span>python</span>' + icon('terminal', 'size-3') + '</div>' +
+    '<pre class="overflow-auto p-4 text-[clamp(9px,1.05vw,14px)] leading-[1.55] text-slate-100"><code>' + escapeHtml(value) + '</code></pre>' +
+  '</div>';
+}
+
+function sectionLabel(part) {
+  if (!part) return '';
+  return '<div class="mb-3 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground"><span class="accent-line"></span> Part ' + escapeHtml(part) + '</div>';
+}
+
+function common(slide) {
+  return sectionLabel(slide.part) +
+    '<h1 class="slide-title">' + escapeHtml(slide.title) + '</h1>' +
+    (slide.subtitle ? '<p class="slide-subtitle">' + escapeHtml(slide.subtitle) + '</p>' : '');
+}
+
+function renderSlide(slide) {
+  switch (slide.type) {
+    case 'title':
+      return '<div class="slide-shell title-slide">' +
+        '<div class="title-orb orb-blue"></div><div class="title-orb orb-yellow"></div>' +
+        logo() + dots() +
+        '<div class="max-w-4xl">' +
+          '<div class="eyebrow">' + escapeHtml(slide.kicker) + '</div>' +
+          '<h1 class="hero-title">' + escapeHtml(slide.title) + '</h1>' +
+          '<p class="hero-subtitle">' + escapeHtml(slide.subtitle) + '</p>' +
+          '<div class="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground"><span>' + escapeHtml(slide.presenter) + '</span><span class="text-border">/</span><span>' + escapeHtml(slide.body) + '</span></div>' +
+        '</div>' +
+        '<div class="bracket">&lt; / &gt;</div>' +
+      '</div>';
+
+    case 'divider':
+      return '<div class="slide-shell divider-slide part-' + escapeHtml(slide.part) + '">' +
+        dots() +
+        '<div class="divider-number">' + escapeHtml(slide.part) + '</div>' +
+        '<div><div class="eyebrow">GDSC ENETCOM · SOFTWARE ENGINEERING</div><h1 class="slide-title">' + escapeHtml(slide.title) + '</h1><p class="slide-subtitle">' + escapeHtml(slide.subtitle) + '</p></div>' +
+        '<div class="bracket">&lt; &gt;</div>' +
+      '</div>';
+
+    case 'agenda':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="agenda-grid">' +
+          slide.items.map(function (item, i) {
+            return '<div class="agenda-card"><span>0' + (i + 1) + '</span><strong>' + escapeHtml(item) + '</strong>' + icon('arrow-right', 'size-5 text-muted-foreground') + '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    case 'content':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="content-grid">' +
+          '<div class="big-icon">' + icon('code-2') + '</div>' +
+          '<div class="bullet-list">' +
+            slide.bullets.map(function (b) {
+              return '<div>' + icon('check', 'size-5 text-green') + '<span>' + escapeHtml(b) + '</span></div>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    case 'restaurant':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="restaurant">' +
+          '<div class="restaurant-node"><span>frontend</span><strong>customer</strong></div>' +
+          '<div class="restaurant-arrow">request ' + icon('arrow-right') + '</div>' +
+          '<div class="restaurant-node api-node"><span>API</span><strong>waiter</strong></div>' +
+          '<div class="restaurant-arrow">response ' + icon('arrow-right') + '</div>' +
+          '<div class="restaurant-node"><span>backend</span><strong>kitchen</strong></div>' +
+        '</div>' +
+        '<p class="callout">' + escapeHtml(slide.footer) + '</p>' +
+      '</div>';
+
+    case 'types':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="types-row">' +
+          slide.items.map(function (it) {
+            return '<div class="type-card' + (it[2] ? ' selected' : '') + '"><span>' + escapeHtml(it[0]) + '</span><p>' + escapeHtml(it[1]) + '</p></div>';
+          }).join('') +
+        '</div>' +
+        '<p class="callout">FastAPI builds REST APIs, and can also do WebSockets.</p>' +
+      '</div>';
+
+    case 'cycle':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="cycle">' +
+          '<div class="cycle-box blue-box"><span>01 · browser</span><strong>GET /tasks</strong><small>method · URL · headers · body</small></div>' +
+          icon('arrow-right', 'cycle-arrow') +
+          '<div class="cycle-box green-box"><span>02 · FastAPI</span><strong>validate → logic</strong><small>route handler + dependency</small></div>' +
+          icon('arrow-right', 'cycle-arrow') +
+          '<div class="cycle-box amber-box"><span>03 · response</span><strong>200 OK</strong><small>[{"id": 1, "title": "Learn FastAPI", "done": false} ]</small></div>' +
+        '</div>' +
+      '</div>';
+
+    case 'live':
+      return '<div class="slide-shell live-slide">' + common(slide) +
+        '<div class="laptop"><div class="laptop-screen">' + icon('terminal', 'size-10 text-blue') + '<span>main.py</span></div><div class="laptop-base"></div></div>' +
+        '<div class="chip-row">' + slide.chips.map(function (c) { return '<span>' + escapeHtml(c) + '</span>'; }).join('') + '</div>' +
+      '</div>';
+
+    case 'code':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="code-layout">' +
+          codeBlock(slide.code, slide.accent) +
+          '<div class="code-note"><div class="note-marker"></div><span>' + escapeHtml(slide.note) + '</span></div>' +
+        '</div>' +
+      '</div>';
+
+    case 'pipeline':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="pipeline">' +
+          slide.items.map(function (x, i) {
+            return '<div class="pipeline-card"><span>0' + (i + 1) + '</span><strong>' + escapeHtml(x) + '</strong></div>';
+          }).join('') +
+        '</div>' +
+        '<div class="mini-architecture"><span>Client</span>' + icon('arrow-right') + '<span>FastAPI</span>' + icon('arrow-right') + '<span>Database</span></div>' +
+      '</div>';
+
+    case 'families':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="family-grid">' +
+          '<div class="family-card family-sql"><div class="family-icon">' + icon('database') + '</div><h3>SQL</h3>' + slide.left.map(function (x) { return '<p>+ ' + escapeHtml(x) + '</p>'; }).join('') + '</div>' +
+          '<div class="family-card family-nosql"><div class="family-icon">' + icon('server') + '</div><h3>NoSQL</h3>' + slide.right.map(function (x) { return '<p>+ ' + escapeHtml(x) + '</p>'; }).join('') + '</div>' +
+        '</div>' +
+      '</div>';
+
+    case 'table':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="compare-table">' +
+          '<div class="table-head"><span>Dimension</span><span>SQL</span><span>NoSQL</span></div>' +
+          slide.rows.map(function (r) {
+            return '<div class="table-row"><strong>' + escapeHtml(r[0]) + '</strong><span>' + escapeHtml(r[1]) + '</span><span>' + escapeHtml(r[2]) + '</span></div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    case 'choose':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="choice-grid">' +
+          '<div class="choice-card choice-sql"><h3>SQL</h3>' + slide.left.map(function (x) { return '<p>' + icon('check') + escapeHtml(x) + '</p>'; }).join('') + '</div>' +
+          '<div class="choice-card choice-nosql"><h3>NoSQL</h3>' + slide.right.map(function (x) { return '<p>' + icon('check') + escapeHtml(x) + '</p>'; }).join('') + '</div>' +
+        '</div>' +
+      '</div>';
+
+    case 'postgres':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="postgres-grid">' +
+          '<div class="bullet-list">' +
+            slide.bullets.map(function (b) {
+              return '<div>' + icon('check', 'size-5 text-blue') + '<span>' + escapeHtml(b) + '</span></div>';
+            }).join('') +
+          '</div>' +
+          '<div class="server-diagram">' +
+            '<div>FastAPI</div>' + icon('arrow-right') +
+            '<div class="driver">psycopg</div>' + icon('arrow-right') +
+            '<div class="pg">' + icon('database') + '<strong>PostgreSQL</strong><small>localhost:5432</small></div>' +
+          '</div>' +
+        '</div>' +
+        '<p class="callout">' + escapeHtml(slide.footer) + '</p>' +
+      '</div>';
+
+    case 'orm':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="mapping-grid">' +
+          slide.mapping.map(function (m) {
+            return '<div class="mapping-row"><span>' + escapeHtml(m[0]) + '</span>' + icon('arrow-right') + '<strong>' + escapeHtml(m[1]) + '</strong></div>';
+          }).join('') +
+        '</div>' +
+        '<p class="callout">' + escapeHtml(slide.footer) + '</p>' +
+      '</div>';
+
+    case 'compare':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="side-code">' +
+          '<div><span class="side-label">RAW SQL</span>' + slide.left.map(function (x) { return '<code>' + escapeHtml(x) + '</code>'; }).join('') + '</div>' +
+          '<div><span class="side-label">SQLALCHEMY</span>' + slide.right.map(function (x) { return '<code>' + escapeHtml(x) + '</code>'; }).join('') + '</div>' +
+        '</div>' +
+      '</div>';
+
+    case 'pieces':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="pieces">' +
+          slide.items.map(function (it) {
+            return '<div class="piece"><div class="piece-icon">' + icon('database') + '</div><strong>' + escapeHtml(it[0]) + '</strong><span>' + escapeHtml(it[1]) + '</span></div>';
+          }).join('') +
+        '</div>' +
+        '<p class="callout">' + escapeHtml(slide.footer) + '</p>' +
+      '</div>';
+
+    case 'models':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="models">' +
+          '<div class="model-card"><span class="model-tag">API LAYER · main.py</span><h3>' + escapeHtml(slide.left[0]) + '</h3>' + slide.left.slice(1).map(function (x) { return '<p>' + escapeHtml(x) + '</p>'; }).join('') + '</div>' +
+          icon('arrow-right', 'model-arrow') +
+          '<div class="model-card model-db"><span class="model-tag">DATABASE LAYER · db.py</span><h3>' + escapeHtml(slide.right[0]) + '</h3>' + slide.right.slice(1).map(function (x) { return '<p>' + escapeHtml(x) + '</p>'; }).join('') + '</div>' +
+        '</div>' +
+        '<p class="callout">' + escapeHtml(slide.footer) + '</p>' +
+      '</div>';
+
+    case 'beforeafter':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="before-after">' +
+          '<div><span>BEFORE</span><strong>' + escapeHtml(slide.before) + '</strong><div class="empty-box">restart → empty</div></div>' +
+          icon('arrow-right', 'model-arrow') +
+          '<div class="after-box"><span>AFTER</span><strong>' + escapeHtml(slide.after) + '</strong><div class="full-box">restart → still here</div></div>' +
+        '</div>' +
+      '</div>';
+
+    case 'files':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="file-tree">' +
+          '<div class="tree-root">.</div>' +
+          slide.files.map(function (f) {
+            return '<div class="file-row">' + icon('code-2') + '<strong>' + escapeHtml(f[0]) + '</strong><span>→ ' + escapeHtml(f[1]) + '</span></div>';
+          }).join('') +
+        '</div>' +
+        '<p class="callout">That&#39;s it. No extra layers.</p>' +
+      '</div>';
+
+    case 'steps':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="step-grid">' +
+          slide.steps.map(function (s, i) {
+            return '<div class="step-item"><span>' + String(i + 1).padStart(2, '0') + '</span><strong>' + escapeHtml(s) + '</strong></div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    case 'crud':
+      return '<div class="slide-shell">' + common(slide) + codeBlock(slide.code, 'yellow') + '</div>';
+
+    case 'test':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="test-layout">' +
+          '<div class="test-list">' +
+            slide.steps.map(function (s) { return '<div>' + icon('check') + escapeHtml(s) + '</div>'; }).join('') +
+          '</div>' +
+          codeBlock(slide.command, 'green') +
+        '</div>' +
+      '</div>';
+
+    case 'pitfalls':
+    case 'challenge':
+      return '<div class="slide-shell">' + common(slide) +
+        '<div class="pitfall-grid">' +
+          slide.items.map(function (x, i) {
+            return '<div class="pitfall"><span>0' + (i + 1) + '</span><strong>' + escapeHtml(x) + '</strong></div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    case 'takeaways':
+      return '<div class="slide-shell takeaways">' + common(slide) +
+        '<div class="takeaway-list">' +
+          slide.items.map(function (x, i) {
+            return '<div><span>0' + (i + 1) + '</span><strong>' + escapeHtml(x) + '</strong></div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    default:
+      return '<div class="slide-shell closing">' +
+        logo() + dots() +
+        '<div>' +
+          '<div class="bracket">&lt; / &gt;</div>' +
+          '<h1 class="hero-title">' + escapeHtml(slide.title) + '</h1>' +
+          '<p class="hero-subtitle">' + escapeHtml(slide.subtitle) + '</p>' +
+          '<p class="mt-8 text-sm text-muted-foreground">' + escapeHtml(slide.body) + '</p>' +
+        '</div>' +
+        '<div class="contact-placeholder">contact / socials</div>' +
+      '</div>';
+  }
+}
+
+const deck = document.getElementById('deck');
+const frame = document.getElementById('slide-frame');
+const progressBar = document.getElementById('progress-bar');
+const counter = document.getElementById('counter');
+const prevBtn = document.getElementById('prev-btn');
+const nextBtn = document.getElementById('next-btn');
+const themeBtn = document.getElementById('theme-toggle');
+const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+const total = slides.length;
+const DURATION = 240;
+let current = 0;
+let animating = false;
+let queuedTarget = null;
+
+function updateUI() {
+  progressBar.style.width = (((current + 1) / total) * 100) + '%';
+  counter.innerHTML = String(current + 1).padStart(2, '0') + ' <i>/</i> ' + String(total).padStart(2, '0');
+  prevBtn.disabled = current === 0;
+  nextBtn.disabled = current === total - 1;
+}
+
+function clampIndex(index) {
+  return Math.min(total - 1, Math.max(0, index));
+}
+
+function go(delta) {
+  if (animating) {
+    const base = queuedTarget === null ? current : queuedTarget;
+    queuedTarget = clampIndex(base + delta);
+    return;
+  }
+  transitionTo(clampIndex(current + delta));
+}
+
+function transitionTo(next) {
+  if (next === current) return;
+  animating = true;
+  const out = frame.animate(
+    [
+      { opacity: 1, transform: 'translateX(0px)' },
+      { opacity: 0, transform: 'translateX(-18px)' }
+    ],
+    { duration: DURATION, easing: 'ease-out', fill: 'forwards' }
+  );
+  out.onfinish = function () {
+    out.cancel();
+    current = next;
+    frame.innerHTML = renderSlide(slides[current]);
+    updateUI();
+    const enter = frame.animate(
+      [
+        { opacity: 0, transform: 'translateX(18px)' },
+        { opacity: 1, transform: 'translateX(0px)' }
+      ],
+      { duration: DURATION, easing: 'ease-out' }
+    );
+    enter.onfinish = function () {
+      animating = false;
+      if (queuedTarget !== null) {
+        const target = queuedTarget;
+        queuedTarget = null;
+        if (target !== current) transitionTo(target);
+      }
+    };
+  };
+}
+
+function isDark() {
+  return document.documentElement.classList.contains('dark');
+}
+
+function syncThemeIcon() {
+  themeBtn.innerHTML = icon(isDark() ? 'sun' : 'moon');
+}
+
+function toggleTheme() {
+  const nextDark = !isDark();
+  document.documentElement.classList.toggle('dark', nextDark);
+  try {
+    localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+  } catch (e) {}
+  syncThemeIcon();
+}
+
+prevBtn.innerHTML = icon('arrow-left');
+nextBtn.innerHTML = icon('arrow-right');
+fullscreenBtn.innerHTML = icon('maximize-2');
+syncThemeIcon();
+
+frame.innerHTML = renderSlide(slides[0]);
+updateUI();
+frame.animate(
+  [
+    { opacity: 0, transform: 'translateX(18px)' },
+    { opacity: 1, transform: 'translateX(0px)' }
+  ],
+  { duration: DURATION, easing: 'ease-out' }
+);
+
+prevBtn.addEventListener('click', function () { go(-1); });
+nextBtn.addEventListener('click', function () { go(1); });
+themeBtn.addEventListener('click', toggleTheme);
+fullscreenBtn.addEventListener('click', function () {
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+});
+deck.addEventListener('dblclick', function () {
+  deck.classList.toggle('is-fullscreen');
+});
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowRight' || e.key === ' ') {
+    e.preventDefault();
+    go(1);
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    go(-1);
+  } else if (e.key.toLowerCase() === 't') {
+    toggleTheme();
+  } else if (e.key.toLowerCase() === 'f') {
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
+});
+</script>
+</body>
+</html>
